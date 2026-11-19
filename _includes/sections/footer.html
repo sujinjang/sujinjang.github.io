@@ -36,12 +36,21 @@
 
 		for (let i = 0; i < items.length; i++) {
 			const patentNumber = getPatentNumber(items[i]);
-			if (patentNumber !== null && patentNumber <= 7) {
+			if (patentNumber !== null && patentNumber <= 10) {
 				if (!firstFoldedItem) {
 					firstFoldedItem = items[i];
 				}
-				items[i].style.display = 'none';
 				items[i].setAttribute('data-folded', 'true');
+				// Jekyll-scholar's "<li><li>...</li><br></li>" markup is parsed into
+				// sibling elements; fold the stray empty <li> and <br> with the item
+				const prev = items[i].previousElementSibling;
+				const next = items[i].nextElementSibling;
+				if (prev && prev.tagName === 'LI' && !prev.classList.contains('patent-item') && prev.textContent.trim() === '') {
+					prev.setAttribute('data-folded-extra', 'true');
+				}
+				if (next && next.tagName === 'BR') {
+					next.setAttribute('data-folded-extra', 'true');
+				}
 				hiddenCount += 1;
 			}
 		}
@@ -49,14 +58,22 @@
 		if (hiddenCount > 0) {
 			if (firstFoldedItem) {
 				const foldedParent = firstFoldedItem.parentElement;
+				const anchor = firstFoldedItem.previousElementSibling && firstFoldedItem.previousElementSibling.hasAttribute('data-folded-extra')
+					? firstFoldedItem.previousElementSibling : firstFoldedItem;
 				if (foldedParent) {
-					foldedParent.insertBefore(toggle, firstFoldedItem);
+					foldedParent.insertBefore(toggle, anchor);
 				}
 			}
 			toggle.style.display = 'flex';
-			toggle.style.marginBottom = '0.0em';
-			pendingList.style.marginBottom = '-5.0em';
+			setPatentFoldVisibility(false);
 		}
+	}
+
+	function setPatentFoldVisibility(expanded) {
+		const pendingList = document.getElementById('pendingPatentList');
+		pendingList.querySelectorAll('[data-folded="true"], [data-folded-extra="true"]').forEach(function (el) {
+			el.style.display = expanded ? '' : 'none';
+		});
 	}
 
 	function togglePatentMore() {
@@ -66,16 +83,9 @@
 		if (!pendingList || !symbol || !toggle) {
 			return;
 		}
-		const foldedItems = pendingList.querySelectorAll('li.patent-item[data-folded="true"]');
 		patentFoldExpanded = !patentFoldExpanded;
-
-		for (let i = 0; i < foldedItems.length; i++) {
-			foldedItems[i].style.display = patentFoldExpanded ? 'list-item' : 'none';
-		}
-
+		setPatentFoldVisibility(patentFoldExpanded);
 		symbol.innerText = patentFoldExpanded ? '[-]' : '[+]';
-		toggle.style.marginBottom = patentFoldExpanded ? '0.0em' : '0.0em';
-		pendingList.style.marginBottom = patentFoldExpanded ? '3.0em' : '-5.0em';
 	}
 
 	initializePatentFold();
@@ -89,6 +99,21 @@
 		} else {
 			content.style.display = 'none';
 			toggle.innerText = '[+]';
+		}
+	}
+
+	function toggleOldPublications() {
+		const content = document.getElementById('oldPublications');
+		const toggle = document.getElementById('oldPubToggle');
+		const wrap = document.getElementById('oldPublicationsWrap');
+		if (content.style.display === 'none') {
+			content.style.display = 'block';
+			toggle.innerText = '[-]';
+			wrap.style.paddingBottom = '1.0em';
+		} else {
+			content.style.display = 'none';
+			toggle.innerText = '[+]';
+			wrap.style.paddingBottom = '1.375em';
 		}
 	}
 </script>
